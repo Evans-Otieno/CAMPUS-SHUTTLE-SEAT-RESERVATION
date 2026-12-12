@@ -75,7 +75,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       ok = false;
     }
     if (!/^(?:\+254|254|0)(?:7\d{8}|1\d{8})$/.test(rawPhone)) {
-      errPhone.textContent = "Enter a valid phone number (e.g., 0703268941).";
+      errPhone.textContent = "Enter a valid phone number (e.g., 0709206464).";
       ok = false;
     }
 
