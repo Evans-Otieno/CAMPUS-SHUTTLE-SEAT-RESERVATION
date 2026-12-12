@@ -1,4 +1,4 @@
-/* CampusRide - Confirmation Pass & Print */
+/* CampusRide - Confirmation Pass, Copy Code & Print */
 
 document.addEventListener("DOMContentLoaded", () => {
   const view = document.getElementById("ticketView");
@@ -16,22 +16,26 @@ document.addEventListener("DOMContentLoaded", () => {
       <div style="text-align:center;margin-bottom:1rem;">
         <span class="meta-pill">${item.status}</span>
         <h2 style="margin-top:0.4rem;color:var(--brand-primary);">CampusRide Reservation</h2>
-        <div class="ref-code">${item.reference}</div>
+        <div class="ref-code" id="refValue">${item.reference}</div>
       </div>
       <div class="ticket-grid">
         <div class="summary-kv"><span>Student Name</span><strong>${item.studentName}</strong></div>
         <div class="summary-kv"><span>Reg. Number</span><strong>${item.regNumber}</strong></div>
-        <div class="summary-kv"><span>Route</span><strong>${item.routeName}</strong></div>
+        <div class="summary-kv"><span>Phone</span><strong>${item.phoneNumber || "-"}</strong></div>
         <div class="summary-kv"><span>Seat Number</span><strong>Seat #${item.seatNumber}</strong></div>
+        <div class="summary-kv"><span>Route</span><strong>${item.routeName}</strong></div>
+        <div class="summary-kv"><span>Fare</span><strong>KSh ${item.fare || 0}</strong></div>
         <div class="summary-kv"><span>Travel Date</span><strong>${item.date}</strong></div>
         <div class="summary-kv"><span>Departure Time</span><strong>${item.departureTime}</strong></div>
       </div>
       <div class="card-actions no-print" style="margin-top:1rem;">
+        <button type="button" id="copyRefBtn" class="btn btn-primary">Copy Reference</button>
         <button type="button" id="printBtn" class="btn btn-navy">Print Reservation</button>
         <a href="reservations.html" class="btn btn-outline">My Reservations</a>
       </div>
     </div>
   `;
 
+  document.getElementById("copyRefBtn").addEventListener("click", () => CampusRide.copyText(item.reference));
   document.getElementById("printBtn").addEventListener("click", () => window.print());
 });
