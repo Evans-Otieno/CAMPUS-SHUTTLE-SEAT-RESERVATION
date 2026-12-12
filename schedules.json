@@ -4,53 +4,59 @@
     "routeId": "RT-01",
     "shuttleId": "SH-01",
     "date": "2026-12-14",
-    "departureTime": "07:30 AM",
+    "departureTime": "07:15 AM",
+    "period": "Morning Rush",
     "totalSeats": 28,
-    "bookedSeats": [1, 2, 5, 8, 12]
+    "bookedSeats": [1, 2, 5, 6, 9, 10, 14, 18]
   },
   {
     "scheduleId": "SCH-102",
     "routeId": "RT-01",
     "shuttleId": "SH-01",
     "date": "2026-12-14",
-    "departureTime": "01:00 PM",
+    "departureTime": "08:15 AM",
+    "period": "Morning Rush",
     "totalSeats": 28,
-    "bookedSeats": [3, 4, 15]
+    "bookedSeats": [3, 4, 7, 8, 11, 12]
   },
   {
     "scheduleId": "SCH-103",
     "routeId": "RT-02",
-    "shuttleId": "SH-03",
+    "shuttleId": "SH-02",
     "date": "2026-12-14",
-    "departureTime": "08:00 AM",
+    "departureTime": "12:30 PM",
+    "period": "Mid-Day",
     "totalSeats": 24,
-    "bookedSeats": [2, 6, 9, 10, 18, 21]
+    "bookedSeats": [2, 8, 15]
   },
   {
     "scheduleId": "SCH-104",
-    "routeId": "RT-02",
-    "shuttleId": "SH-03",
+    "routeId": "RT-01",
+    "shuttleId": "SH-01",
     "date": "2026-12-14",
-    "departureTime": "05:30 PM",
-    "totalSeats": 24,
-    "bookedSeats": [1, 7]
+    "departureTime": "05:15 PM",
+    "period": "Evening Rush",
+    "totalSeats": 28,
+    "bookedSeats": [1, 2, 3, 4, 7, 8, 12, 16, 20, 24]
   },
   {
     "scheduleId": "SCH-105",
     "routeId": "RT-03",
-    "shuttleId": "SH-02",
-    "date": "2026-12-15",
-    "departureTime": "08:30 AM",
+    "shuttleId": "SH-03",
+    "date": "2026-12-14",
+    "departureTime": "05:45 PM",
+    "period": "Evening Rush",
     "totalSeats": 32,
-    "bookedSeats": [4, 5, 11, 14, 19, 25, 28]
+    "bookedSeats": [5, 6, 9, 10, 13, 14]
   },
   {
     "scheduleId": "SCH-106",
-    "routeId": "RT-04",
-    "shuttleId": "SH-04",
+    "routeId": "RT-02",
+    "shuttleId": "SH-02",
     "date": "2026-12-15",
-    "departureTime": "09:00 AM",
-    "totalSeats": 28,
-    "bookedSeats": [1, 2, 3, 6, 7, 10, 13, 16, 20]
+    "departureTime": "03:00 PM",
+    "period": "Off-Peak",
+    "totalSeats": 24,
+    "bookedSeats": [4, 11]
   }
 ]
