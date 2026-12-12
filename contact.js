@@ -24,6 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!ok) return;
     notice.innerHTML = `<div class="alert-box">Message sent for ${nameEl.value.trim()}.</div>`;
+    CampusRide.notify("Message sent to CampusRide dispatch");
     form.reset();
   });
 });
