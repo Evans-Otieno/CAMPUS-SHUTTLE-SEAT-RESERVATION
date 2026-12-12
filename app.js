@@ -1,4 +1,4 @@
-/* CampusRide — Shared Core Module (Flat Root, Zero Slash Paths) */
+/* CampusRide - Shared Core Module (Flat Root, Zero Slash Paths) */
 
 const CAMPUS_STORE = {
   RESERVATIONS: "campusride_reservations_v1",
@@ -9,6 +9,40 @@ const CAMPUS_STORE = {
 };
 
 const CampusRide = {
+  notify(message) {
+    let stack = document.getElementById("toastStack");
+    if (!stack) {
+      stack = document.createElement("div");
+      stack.id = "toastStack";
+      stack.className = "toast-stack";
+      stack.setAttribute("aria-live", "polite");
+      document.body.appendChild(stack);
+    }
+    const toast = document.createElement("div");
+    toast.className = "toast-msg";
+    toast.textContent = message;
+    stack.appendChild(toast);
+    setTimeout(() => toast.remove(), 2800);
+  },
+
+  async copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const temp = document.createElement("textarea");
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        temp.remove();
+      }
+      this.notify(`Copied ${text}`);
+    } catch {
+      this.notify(`Reference: ${text}`);
+    }
+  },
+
   initShell() {
     const theme = localStorage.getItem(CAMPUS_STORE.THEME) || "navy";
     const mode = localStorage.getItem(CAMPUS_STORE.MODE) || "light";
@@ -20,8 +54,10 @@ const CampusRide = {
     if (navActions && !document.getElementById("themeSelect")) {
       const wrap = document.createElement("span");
       wrap.style.display = "inline-flex";
+      wrap.style.alignItems = "center";
       wrap.style.gap = "0.35rem";
       wrap.innerHTML = `
+        <span class="theme-swatch-dot" aria-hidden="true"></span>
         <select id="themeSelect" class="theme-select" aria-label="Color Theme">
           <option value="navy">Navy</option>
           <option value="emerald">Emerald</option>
@@ -42,6 +78,7 @@ const CampusRide = {
       sel.addEventListener("change", () => {
         document.documentElement.setAttribute("data-theme", sel.value);
         localStorage.setItem(CAMPUS_STORE.THEME, sel.value);
+        this.notify(`Theme: ${sel.options[sel.selectedIndex].text}`);
       });
 
       btn.addEventListener("click", () => {
@@ -49,6 +86,7 @@ const CampusRide = {
         document.documentElement.setAttribute("data-mode", next);
         localStorage.setItem(CAMPUS_STORE.MODE, next);
         btn.textContent = next === "dark" ? "Light" : "Dark";
+        this.notify(`Switched to ${next} mode`);
       });
     }
 
@@ -84,6 +122,29 @@ const CampusRide = {
 
   saveReservations(list) {
     localStorage.setItem(CAMPUS_STORE.RESERVATIONS, JSON.stringify(list));
+  },
+
+  seedSampleBooking() {
+    const sample = {
+      reference: `CR-${new Date().getFullYear()}-4821`,
+      scheduleId: "SCH-101",
+      routeId: "RT-01",
+      routeName: "Main Campus - Bondo Town Express",
+      date: "2026-12-14",
+      departureTime: "07:30 AM",
+      seatNumber: 6,
+      fare: 50,
+      studentName: "Demo Student",
+      regNumber: "I132/G/12191/24",
+      phoneNumber: "0703268941",
+      status: "Confirmed"
+    };
+    const existing = this.getReservations();
+    if (!existing.some(r => r.reference === sample.reference)) {
+      existing.unshift(sample);
+      this.saveReservations(existing);
+    }
+    this.notify(`Sample booking ${sample.reference} loaded`);
   },
 
   getTakenSeats(schedule) {
