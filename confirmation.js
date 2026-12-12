@@ -1,0 +1,37 @@
+/* CampusRide - Confirmation Pass & Print */
+
+document.addEventListener("DOMContentLoaded", () => {
+  const view = document.getElementById("ticketView");
+  const all = CampusRide.getReservations();
+  const refParam = CampusRide.getParam("ref");
+  const item = all.find(r => r.reference === refParam) || CampusRide.getConfirmation() || all[0];
+
+  if (!item) {
+    view.innerHTML = `<div class="panel-card empty-state">No reservation found. <br><br><a href="seats.html" class="btn btn-primary">Book a Seat</a></div>`;
+    return;
+  }
+
+  view.innerHTML = `
+    <div class="boarding-pass">
+      <div style="text-align:center;margin-bottom:1rem;">
+        <span class="meta-pill">${item.status}</span>
+        <h2 style="margin-top:0.4rem;color:var(--brand-primary);">CampusRide Reservation</h2>
+        <div class="ref-code">${item.reference}</div>
+      </div>
+      <div class="ticket-grid">
+        <div class="summary-kv"><span>Student Name</span><strong>${item.studentName}</strong></div>
+        <div class="summary-kv"><span>Reg. Number</span><strong>${item.regNumber}</strong></div>
+        <div class="summary-kv"><span>Route</span><strong>${item.routeName}</strong></div>
+        <div class="summary-kv"><span>Seat Number</span><strong>Seat #${item.seatNumber}</strong></div>
+        <div class="summary-kv"><span>Travel Date</span><strong>${item.date}</strong></div>
+        <div class="summary-kv"><span>Departure Time</span><strong>${item.departureTime}</strong></div>
+      </div>
+      <div class="card-actions no-print" style="margin-top:1rem;">
+        <button type="button" id="printBtn" class="btn btn-navy">Print Reservation</button>
+        <a href="reservations.html" class="btn btn-outline">My Reservations</a>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("printBtn").addEventListener("click", () => window.print());
+});
