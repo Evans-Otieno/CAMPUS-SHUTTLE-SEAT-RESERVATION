@@ -40,6 +40,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   summaryBox.innerHTML = `
     <div class="summary-kv"><span>Route</span><strong>${draft.routeName}</strong></div>
+    <div class="summary-kv"><span>From &rarr; To</span><strong>${draft.origin || "Campus"} &rarr; ${draft.destination || "Town"}</strong></div>
     <div class="summary-kv"><span>Date</span><strong>${draft.date}</strong></div>
     <div class="summary-kv"><span>Departure</span><strong>${draft.departureTime}</strong></div>
     <div class="summary-kv"><span>Seat</span><strong>Seat #${draft.seatNumber}</strong></div>
@@ -74,6 +75,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const sched = schedules.find(s => s.scheduleId === draft.scheduleId);
     if (sched && CampusRide.isSeatTaken(sched, draft.seatNumber)) {
       errSeat.textContent = `Seat #${draft.seatNumber} is already taken.`;
+      CampusRide.notify(`Seat #${draft.seatNumber} was already reserved`);
       ok = false;
     }
 
@@ -102,6 +104,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     CampusRide.saveReservations(list);
     CampusRide.setConfirmation(record);
     CampusRide.clearDraft();
+    CampusRide.notify(`Reserved Seat #${record.seatNumber} (${ref})`);
     window.location.href = "confirmation.html";
   });
 });
