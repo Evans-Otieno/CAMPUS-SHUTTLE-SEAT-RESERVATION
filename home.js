@@ -1,17 +1,31 @@
-/* CampusRide - Home Page Controller */
+/* CampusRide Pro - Home Controller with Live Rush Load & Stats */
 
 document.addEventListener("DOMContentLoaded", async () => {
   const originSel = document.getElementById("findOrigin");
   const destSel = document.getElementById("findDest");
-  const timeSel = document.getElementById("findTime");
+  const periodSel = document.getElementById("findPeriod");
   const dateInput = document.getElementById("findDate");
   const form = document.getElementById("quickFindForm");
   const previewGrid = document.getElementById("previewGrid");
 
   try {
-    const { routes, schedules } = await CampusRide.loadAll();
+    const { routes, schedules, shuttles } = await CampusRide.loadAll();
     document.getElementById("statRoutes").textContent = routes.length;
     document.getElementById("statSchedules").textContent = schedules.length;
+
+    let totalCapacity = 0;
+    let totalTaken = 0;
+
+    schedules.forEach(s => {
+      const takenCount = CampusRide.getTakenSeats(s).length;
+      totalCapacity += s.totalSeats;
+      totalTaken += takenCount;
+    });
+
+    const openTotal = Math.max(0, totalCapacity - totalTaken);
+    const loadPct = totalCapacity ? Math.round((totalTaken / totalCapacity) * 100) : 0;
+    document.getElementById("statOpenSeats").textContent = openTotal;
+    document.getElementById("statPeakLoad").textContent = `${loadPct}%`;
 
     [...new Set(routes.map(r => r.origin))].forEach(o => {
       originSel.insertAdjacentHTML("beforeend", `<option value="${o}">${o}</option>`);
@@ -19,30 +33,47 @@ document.addEventListener("DOMContentLoaded", async () => {
     [...new Set(routes.map(r => r.destination))].forEach(d => {
       destSel.insertAdjacentHTML("beforeend", `<option value="${d}">${d}</option>`);
     });
-    [...new Set(schedules.map(s => s.departureTime))].forEach(t => {
-      timeSel.insertAdjacentHTML("beforeend", `<option value="${t}">${t}</option>`);
-    });
-
     if (schedules[0]) dateInput.value = schedules[0].date;
 
     previewGrid.innerHTML = routes.map(r => {
-      const tripList = schedules.filter(s => s.routeId === r.routeId);
-      const firstTrip = tripList[0];
-      const openSeats = tripList.reduce((acc, s) => acc + Math.max(0, s.totalSeats - CampusRide.getTakenSeats(s).length), 0);
+      const trips = schedules.filter(s => s.routeId === r.routeId);
+      const sh = shuttles.find(x => x.shuttleId === r.shuttleId);
+      const cap = trips.reduce((sum, s) => sum + s.totalSeats, 0);
+      const taken = trips.reduce((sum, s) => sum + CampusRide.getTakenSeats(s).length, 0);
+      const open = Math.max(0, cap - taken);
+      const pct = cap ? Math.round((taken / cap) * 100) : 0;
+      const periods = [...new Set(trips.map(s => CampusRide.getRushPeriod(s.departureTime, s.period)))];
+      const nextTrip = trips[0];
 
       return `
         <article class="route-card">
-          <div class="meta-row"><span class="meta-pill">${r.routeId}</span><span class="meta-pill">KSh ${r.fare}</span><span class="meta-pill">${r.duration}</span></div>
+          <div class="meta-row">
+            <span class="meta-pill">${r.routeId}</span>
+            <span class="meta-pill">KSh ${r.fare}</span>
+            <span class="meta-pill">${r.duration}</span>
+          </div>
           <h3>${r.routeName}</h3>
           <div class="route-endpoints">
             <div><strong>From:</strong> ${r.origin}</div>
             <div><strong>To:</strong> ${r.destination}</div>
-            <div><strong>Next Time:</strong> ${firstTrip ? firstTrip.departureTime : "Scheduled"}</div>
+            <div><strong>Stops:</strong> ${(r.stops || []).join(" &rarr; ")}</div>
+            <div><strong>Shuttle:</strong> ${sh ? `${sh.plateNumber} (${sh.driver})` : r.shuttleId}</div>
           </div>
-          <div class="meta-row"><span class="meta-pill">${openSeats} Available Seats</span></div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:700;">
+              <span>Occupancy: ${pct}%</span>
+              <span>${open} Open</span>
+            </div>
+            <div class="load-bar-track"><div class="load-bar-fill" style="width:${pct}%;"></div></div>
+          </div>
+          <div class="meta-row">
+            ${periods.map(p => `<span class="${p.includes("Rush") ? "rush-pill" : "meta-pill"}">${p}</span>`).join("")}
+          </div>
           <div class="card-actions">
-            <a href="schedules.html?routeId=${encodeURIComponent(r.routeId)}" class="btn btn-outline btn-sm">View Route</a>
-            <a href="seats.html?scheduleId=${encodeURIComponent(firstTrip ? firstTrip.scheduleId : "")}" class="btn btn-primary btn-sm">Pick Seat</a>
+            <a href="schedules.html?routeId=${encodeURIComponent(r.routeId)}" class="btn btn-outline btn-sm">Schedules</a>
+            ${nextTrip
+              ? `<a href="seats.html?scheduleId=${encodeURIComponent(nextTrip.scheduleId)}" class="btn btn-primary btn-sm">Pick Seat</a>`
+              : ""}
           </div>
         </article>
       `;
@@ -53,8 +84,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       const qs = new URLSearchParams();
       if (originSel.value) qs.set("origin", originSel.value);
       if (destSel.value) qs.set("destination", destSel.value);
+      if (periodSel.value) qs.set("period", periodSel.value);
       if (dateInput.value) qs.set("date", dateInput.value);
-      if (timeSel.value) qs.set("time", timeSel.value);
       window.location.href = `schedules.html?${qs.toString()}`;
     });
   } catch (err) {
