@@ -17,8 +17,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     schedules = data.schedules;
     shuttles = data.shuttles;
 
-    routes.forEach(r => routeSel.insertAdjacentHTML("beforeend", `<option value="${r.routeId}">${r.routeName}</option>`));
-    [...new Set(schedules.map(s => s.departureTime))].forEach(t => timeSel.insertAdjacentHTML("beforeend", `<option value="${t}">${t}</option>`));
+    routes.forEach(r => {
+      routeSel.insertAdjacentHTML("beforeend", `<option value="${r.routeId}">${r.routeName}</option>`);
+    });
+    [...new Set(schedules.map(s => s.departureTime))].forEach(t => {
+      timeSel.insertAdjacentHTML("beforeend", `<option value="${t}">${t}</option>`);
+    });
 
     if (CampusRide.getParam("routeId")) routeSel.value = CampusRide.getParam("routeId");
     if (CampusRide.getParam("date")) dateInp.value = CampusRide.getParam("date");
@@ -49,7 +53,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     if (!rows.length) {
-      listEl.innerHTML = `<div class="empty-state">No schedules match your selected filters.</div>`;
+      listEl.innerHTML = `<div class="panel-card empty-state">No schedules match your selected filters.</div>`;
       return;
     }
 
@@ -62,7 +66,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       return `
         <article class="schedule-row-card">
-          <div><strong>${s.departureTime}</strong><div style="font-size:0.84rem;color:var(--text-muted);">${s.date}</div></div>
+          <div>
+            <strong>${s.departureTime}</strong>
+            <div style="font-size:0.84rem;color:var(--text-muted);">${s.date}</div>
+          </div>
           <div>
             <h3>${r.routeName}</h3>
             <div style="font-size:0.86rem;color:var(--text-muted);">${r.origin} &rarr; ${r.destination} (${r.duration})</div>
@@ -89,5 +96,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     timeSel.value = "";
     window.history.replaceState({}, "", "schedules.html");
     render();
+    CampusRide.notify("Schedule filters reset");
   });
 });
