@@ -44,16 +44,20 @@ const CampusRide = {
   },
 
   getRushPeriod(timeStr, explicitPeriod = "") {
-    if (explicitPeriod && explicitPeriod.trim()) return explicitPeriod.trim();
+    if (explicitPeriod && String(explicitPeriod).trim()) {
+      return String(explicitPeriod).trim();
+    }
     const match = String(timeStr || "").trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
     if (!match) return "Off-Peak";
+
     let hour = parseInt(match[1], 10);
     const mins = parseInt(match[2], 10);
     const mer = match[3].toUpperCase();
+
     if (mer === "PM" && hour !== 12) hour += 12;
     if (mer === "AM" && hour === 12) hour = 0;
-    const totalMins = hour * 60 + mins;
 
+    const totalMins = hour * 60 + mins;
     if (totalMins >= 420 && totalMins <= 540) return "Morning Rush";
     if (totalMins >= 660 && totalMins <= 840) return "Mid-Day";
     if (totalMins >= 990 && totalMins <= 1110) return "Evening Rush";
@@ -116,8 +120,15 @@ const CampusRide = {
 
   async loadJSON(file) {
     const res = await fetch(file);
-    if (!res.ok) throw new Error(`Failed to fetch ${file}`);
-    return await res.json();
+    const raw = await res.text();
+    if (!res.ok) {
+      throw new Error(`Could not load ${file} (HTTP ${res.status}). Confirm ${file} is in the repository root.`);
+    }
+    try {
+      return JSON.parse(raw);
+    } catch {
+      throw new Error(`${file} is not valid JSON. Check that it starts with [ or { and contains no HTML/text.`);
+    }
   },
 
   async loadAll() {
@@ -126,12 +137,17 @@ const CampusRide = {
       this.loadJSON("schedules.json"),
       this.loadJSON("shuttles.json")
     ]);
-    return { routes, schedules, shuttles };
+    return {
+      routes: Array.isArray(routes) ? routes : [],
+      schedules: Array.isArray(schedules) ? schedules : [],
+      shuttles: Array.isArray(shuttles) ? shuttles : []
+    };
   },
 
   getReservations() {
     try {
-      return JSON.parse(localStorage.getItem(CAMPUS_STORE.RESERVATIONS)) || [];
+      const parsed = JSON.parse(localStorage.getItem(CAMPUS_STORE.RESERVATIONS));
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -178,17 +194,26 @@ const CampusRide = {
     ];
     const existing = this.getReservations();
     samples.forEach(s => {
-      if (!existing.some(r => r.reference === s.reference)) existing.unshift(s);
+      if (!existing.some(r => r.reference === s.reference)) {
+        existing.unshift(s);
+      }
     });
     this.saveReservations(existing);
     this.notify("Loaded 2 sample group bookings");
   },
 
   getTakenSeats(schedule) {
+    if (!schedule) return [];
     const base = Array.isArray(schedule.bookedSeats) ? schedule.bookedSeats.map(Number) : [];
     const booked = this.getReservations()
       .filter(r => r.scheduleId === schedule.scheduleId && r.status !== "Cancelled")
-      .flatMap(r => Array.isArray(r.seatNumbers) && r.seatNumbers.length ? r.seatNumbers.map(Number) : [Number(r.seatNumber)]);
+      .flatMap(r =>
+        Array.isArray(r.seatNumbers) && r.seatNumbers.length
+          ? r.seatNumbers.map(Number)
+          : r.seatNumber != null
+            ? [Number(r.seatNumber)]
+            : []
+      );
     return [...new Set([...base, ...booked])].filter(n => !Number.isNaN(n));
   },
 
@@ -238,23 +263,37 @@ const CampusRide = {
       this.notify("No reservations to export");
       return;
     }
-    const headers = ["Reference", "Student", "RegNo", "Phone", "Route", "Date", "Time", "Period", "Seats", "Fare", "Status"];
+    const headers = [
+      "Reference",
+      "Student",
+      "RegNo",
+      "Phone",
+      "Route",
+      "Date",
+      "Time",
+      "Period",
+      "Seats",
+      "Fare",
+      "Status"
+    ];
     const lines = [
       headers.join(","),
       ...rows.map(r => {
-        const seats = Array.isArray(r.seatNumbers) && r.seatNumbers.length ? r.seatNumbers.join(";") : r.seatNumber;
+        const seats = Array.isArray(r.seatNumbers) && r.seatNumbers.length
+          ? r.seatNumbers.join(";")
+          : r.seatNumber;
         return [
           r.reference,
-          `"${(r.studentName || "").replace(/"/g, '""')}"`,
-          r.regNumber,
+          `"${String(r.studentName || "").replace(/"/g, '""')}"`,
+          r.regNumber || "",
           r.phoneNumber || "",
-          `"${(r.routeName || "").replace(/"/g, '""')}"`,
-          r.date,
-          r.departureTime,
+          `"${String(r.routeName || "").replace(/"/g, '""')}"`,
+          r.date || "",
+          r.departureTime || "",
           r.period || this.getRushPeriod(r.departureTime),
-          `"${seats}"`,
+          `"${seats ?? ""}"`,
           r.fare || 0,
-          r.status
+          r.status || ""
         ].join(",");
       })
     ];
