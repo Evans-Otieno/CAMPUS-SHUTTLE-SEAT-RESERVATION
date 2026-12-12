@@ -1,4 +1,4 @@
-/* CampusRide - Form Validation & Reservation Creation */
+/* CampusRide Pro - Multi-Seat Validation & Reservation Creation */
 
 document.addEventListener("DOMContentLoaded", async () => {
   const form = document.getElementById("bookingForm");
@@ -27,24 +27,31 @@ document.addEventListener("DOMContentLoaded", async () => {
     alertBox.innerHTML = `<div class="alert-box">${err.message}</div>`;
   }
 
-  if (!draft || !draft.seatNumber) {
-    alertBox.innerHTML = `<div class="alert-box">No seat selected yet. <a href="seats.html" style="text-decoration:underline;">Select a seat first</a>.</div>`;
+  const seatsList = draft && Array.isArray(draft.seatNumbers) && draft.seatNumbers.length
+    ? draft.seatNumbers.map(Number)
+    : draft && draft.seatNumber ? [Number(draft.seatNumber)] : [];
+
+  if (!draft || !seatsList.length) {
+    alertBox.innerHTML = `<div class="alert-box">No seat selected yet. <a href="seats.html" style="text-decoration:underline;">Select seat(s) first</a>.</div>`;
     form.querySelector("button[type='submit']").disabled = true;
     return;
   }
 
+  const period = CampusRide.getRushPeriod(draft.departureTime, draft.period);
+  const totalFare = Number(draft.fare || (Number(draft.unitFare || 0) * seatsList.length));
+
   routeEl.value = draft.routeName;
-  dateEl.value = draft.date;
+  dateEl.value = `${draft.date} (${period})`;
   timeEl.value = draft.departureTime;
-  seatEl.value = `Seat #${draft.seatNumber}`;
+  seatEl.value = seatsList.map(n => `Seat #${n}`).join(", ");
 
   summaryBox.innerHTML = `
     <div class="summary-kv"><span>Route</span><strong>${draft.routeName}</strong></div>
     <div class="summary-kv"><span>From &rarr; To</span><strong>${draft.origin || "Campus"} &rarr; ${draft.destination || "Town"}</strong></div>
-    <div class="summary-kv"><span>Date</span><strong>${draft.date}</strong></div>
-    <div class="summary-kv"><span>Departure</span><strong>${draft.departureTime}</strong></div>
-    <div class="summary-kv"><span>Seat</span><strong>Seat #${draft.seatNumber}</strong></div>
-    <div class="summary-kv"><span>Fare</span><strong>KSh ${draft.fare || 0}</strong></div>
+    <div class="summary-kv"><span>Period</span><strong>${period}</strong></div>
+    <div class="summary-kv"><span>Date &amp; Time</span><strong>${draft.date} | ${draft.departureTime}</strong></div>
+    <div class="summary-kv"><span>Seats (${seatsList.length})</span><strong>${seatsList.map(n => `#${n}`).join(", ")}</strong></div>
+    <div class="summary-kv"><span>Total Fare</span><strong>KSh ${totalFare}</strong></div>
   `;
 
   form.addEventListener("submit", e => {
@@ -73,9 +80,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     const sched = schedules.find(s => s.scheduleId === draft.scheduleId);
-    if (sched && CampusRide.isSeatTaken(sched, draft.seatNumber)) {
-      errSeat.textContent = `Seat #${draft.seatNumber} is already taken.`;
-      CampusRide.notify(`Seat #${draft.seatNumber} was already reserved`);
+    const conflict = sched ? seatsList.find(n => CampusRide.isSeatTaken(sched, n)) : null;
+    if (conflict) {
+      errSeat.textContent = `Seat #${conflict} is already taken. Go back and pick another seat.`;
+      CampusRide.notify(`Seat #${conflict} was already reserved`);
       ok = false;
     }
 
@@ -92,8 +100,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       routeName: draft.routeName,
       date: draft.date,
       departureTime: draft.departureTime,
-      seatNumber: Number(draft.seatNumber),
-      fare: draft.fare || 0,
+      period,
+      seatNumbers: seatsList,
+      seatNumber: seatsList[0],
+      fare: totalFare,
       studentName: fullName,
       regNumber: regNo,
       phoneNumber: rawPhone,
@@ -104,7 +114,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     CampusRide.saveReservations(list);
     CampusRide.setConfirmation(record);
     CampusRide.clearDraft();
-    CampusRide.notify(`Reserved Seat #${record.seatNumber} (${ref})`);
+    CampusRide.notify(`Reserved ${seatsList.map(n => `#${n}`).join(", ")} (${ref})`);
     window.location.href = "confirmation.html";
   });
 });
