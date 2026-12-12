@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CampusRide - My Reservations</title>
+  <title>CampusRide Pro - Reservations &amp; Dispatch</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -28,8 +28,8 @@
 
   <section class="page-banner">
     <div class="container">
-      <h1>My Reservations</h1>
-      <p>View booking references, copy codes, or cancel a reservation so the seat becomes available again.</p>
+      <h1>Reservations &amp; Dispatch Log</h1>
+      <p>Filter bookings by status, mark boarding, export CSV, or cancel to release seats immediately.</p>
     </div>
   </section>
 
@@ -37,10 +37,21 @@
     <div class="container">
       <div id="resNotice"></div>
       <div class="filter-bar filter-grid">
-        <div class="form-group" style="grid-column: 1 / -1;">
-          <label for="resSearch">Search Reference, Name, or Reg. Number</label>
-          <input type="text" id="resSearch" class="form-control" placeholder="CR-2026- or student name..." />
+        <div class="form-group">
+          <label for="resSearch">Search Reference, Name, or Reg. No.</label>
+          <input type="text" id="resSearch" class="form-control" placeholder="CR-2026-, Evance, I132..." />
         </div>
+        <div class="form-group">
+          <label for="resStatus">Status Filter</label>
+          <select id="resStatus" class="form-control">
+            <option value="">All Statuses</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Boarded">Boarded</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+        <button type="button" id="exportCsvBtn" class="btn btn-navy">Export CSV</button>
+        <button type="button" id="seedDemoBtn" class="btn btn-outline">Load Demo Bookings</button>
       </div>
       <div class="cards-grid" id="resList" style="margin-top:1.4rem;"></div>
     </div>
@@ -48,7 +59,7 @@
 
   <footer class="footer">
     <div class="container">
-      <strong>CampusRide</strong> - Campus Shuttle Seat Reservation (ICB 3215 Group 9)
+      <strong>CampusRide Pro</strong> - Campus Shuttle Transit System (ICB 3215 Group 9)
       <div class="footer-links">
         <a href="index.html">Home</a>
         <a href="routes.html">Routes</a>
