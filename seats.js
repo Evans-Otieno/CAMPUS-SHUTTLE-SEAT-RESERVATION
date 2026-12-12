@@ -1,11 +1,13 @@
-/* CampusRide - Seat Map Selection & Double-Booking Guard */
+/* CampusRide - Seat Map Selection, Live Counts & Double-Booking Guard */
 
 document.addEventListener("DOMContentLoaded", async () => {
   const pickSel = document.getElementById("schedulePick");
   const gridEl = document.getElementById("seatGrid");
   const summaryEl = document.getElementById("seatSummary");
+  const breakdownEl = document.getElementById("seatBreakdown");
   const busInfoEl = document.getElementById("busInfo");
   const bannerEl = document.getElementById("seatBanner");
+  const clearBtn = document.getElementById("clearSeatBtn");
   const nextBtn = document.getElementById("toBookingBtn");
 
   let routes = [];
@@ -28,7 +30,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const qId = CampusRide.getParam("scheduleId");
     const draft = CampusRide.getDraft();
-    current = schedules.find(s => s.scheduleId === qId) || schedules.find(s => draft && s.scheduleId === draft.scheduleId) || schedules[0];
+    current =
+      schedules.find(s => s.scheduleId === qId) ||
+      schedules.find(s => draft && s.scheduleId === draft.scheduleId) ||
+      schedules[0];
+
     if (draft && draft.scheduleId === current.scheduleId && !CampusRide.isSeatTaken(current, draft.seatNumber)) {
       chosenSeat = Number(draft.seatNumber);
     }
@@ -45,7 +51,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const taken = CampusRide.getTakenSeats(current);
 
     busInfoEl.innerHTML = sh
-      ? `<div class="summary-kv"><span>Shuttle</span><strong>${sh.plateNumber}</strong></div><div class="summary-kv"><span>Model</span><strong>${sh.model}</strong></div>`
+      ? `
+        <div class="summary-kv"><span>Shuttle</span><strong>${sh.plateNumber}</strong></div>
+        <div class="summary-kv"><span>Model</span><strong>${sh.model}</strong></div>
+        <div class="summary-kv"><span>Amenities</span><strong>${sh.amenities.join(", ")}</strong></div>
+      `
       : "";
 
     gridEl.innerHTML = "";
@@ -74,20 +84,33 @@ document.addEventListener("DOMContentLoaded", async () => {
         btn.textContent = String(seatNo).padStart(2, "0");
         btn.className = `seat-btn ${isRes ? "reserved" : isSel ? "selected" : "available"}`;
         btn.disabled = isRes;
+        btn.setAttribute("aria-label", `Seat ${seatNo}, ${isRes ? "Reserved" : isSel ? "Selected" : "Available"}`);
+
         btn.addEventListener("click", () => {
           if (isRes || CampusRide.isSeatTaken(current, seatNo)) {
             chosenSeat = null;
             bannerEl.textContent = `Seat #${seatNo} is reserved and cannot be booked again.`;
+            CampusRide.notify(`Seat #${seatNo} is already reserved`);
             draw();
             return;
           }
           chosenSeat = chosenSeat === seatNo ? null : seatNo;
-          bannerEl.textContent = chosenSeat ? `Seat #${chosenSeat} selected. Click Continue to Booking.` : "Seat deselected.";
+          bannerEl.textContent = chosenSeat
+            ? `Seat #${chosenSeat} selected. Click Continue to Booking.`
+            : "Seat deselected.";
+          CampusRide.notify(chosenSeat ? `Seat #${chosenSeat} selected` : `Seat #${seatNo} deselected`);
           draw();
         });
         gridEl.appendChild(btn);
       }
     }
+
+    const availCount = Math.max(0, current.totalSeats - taken.length - (chosenSeat ? 1 : 0));
+    breakdownEl.innerHTML = `
+      <span class="meta-pill">Avail: ${availCount}</span>
+      <span class="meta-pill">Taken: ${taken.length}</span>
+      <span class="meta-pill">Picked: ${chosenSeat ? 1 : 0}</span>
+    `;
 
     summaryEl.innerHTML = `
       <div class="summary-kv"><span>Route</span><strong>${r ? r.routeName : current.routeId}</strong></div>
@@ -102,6 +125,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   pickSel.addEventListener("change", () => {
     current = schedules.find(s => s.scheduleId === pickSel.value) || schedules[0];
     chosenSeat = null;
+    draw();
+    CampusRide.notify(`Loaded schedule ${current.scheduleId}`);
+  });
+
+  clearBtn.addEventListener("click", () => {
+    chosenSeat = null;
+    bannerEl.textContent = "Selection cleared. Click an available Green seat.";
+    CampusRide.notify("Seat selection cleared");
     draw();
   });
 
