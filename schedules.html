@@ -29,7 +29,7 @@
   <section class="page-banner">
     <div class="container">
       <h1>Shuttle Departure Schedules</h1>
-      <p>Filter by route, date, or time and jump straight into seat selection.</p>
+      <p>Filter by route, rush hour period, date, or time and jump straight into seat selection.</p>
     </div>
   </section>
 
@@ -39,6 +39,16 @@
         <div class="form-group">
           <label for="schedRoute">Route</label>
           <select id="schedRoute" class="form-control"><option value="">All Routes</option></select>
+        </div>
+        <div class="form-group">
+          <label for="schedPeriod">Rush Hour / Period</label>
+          <select id="schedPeriod" class="form-control">
+            <option value="">All Periods</option>
+            <option value="Morning Rush">Morning Rush (07:00 - 09:00 AM)</option>
+            <option value="Mid-Day">Mid-Day (11:00 AM - 02:00 PM)</option>
+            <option value="Evening Rush">Evening Rush (04:30 - 06:30 PM)</option>
+            <option value="Off-Peak">Off-Peak</option>
+          </select>
         </div>
         <div class="form-group">
           <label for="schedDate">Departure Date</label>
