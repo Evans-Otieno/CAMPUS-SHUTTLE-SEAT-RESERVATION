@@ -1,9 +1,9 @@
-/* CampusRide - Shared Core Module (Flat Root, Zero Slash Paths) */
+/* CampusRide Pro - Shared Core Module (Flat Root, Zero Slash Paths) */
 
 const CAMPUS_STORE = {
-  RESERVATIONS: "campusride_reservations_v1",
-  DRAFT: "campusride_draft_v1",
-  CONFIRMATION: "campusride_confirmation_v1",
+  RESERVATIONS: "campusride_pro_reservations_v1",
+  DRAFT: "campusride_pro_draft_v1",
+  CONFIRMATION: "campusride_pro_confirmation_v1",
   THEME: "campusride_theme_v1",
   MODE: "campusride_mode_v1"
 };
@@ -41,6 +41,23 @@ const CampusRide = {
     } catch {
       this.notify(`Reference: ${text}`);
     }
+  },
+
+  getRushPeriod(timeStr, explicitPeriod = "") {
+    if (explicitPeriod && explicitPeriod.trim()) return explicitPeriod.trim();
+    const match = String(timeStr || "").trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (!match) return "Off-Peak";
+    let hour = parseInt(match[1], 10);
+    const mins = parseInt(match[2], 10);
+    const mer = match[3].toUpperCase();
+    if (mer === "PM" && hour !== 12) hour += 12;
+    if (mer === "AM" && hour === 12) hour = 0;
+    const totalMins = hour * 60 + mins;
+
+    if (totalMins >= 420 && totalMins <= 540) return "Morning Rush";
+    if (totalMins >= 660 && totalMins <= 840) return "Mid-Day";
+    if (totalMins >= 990 && totalMins <= 1110) return "Evening Rush";
+    return "Off-Peak";
   },
 
   initShell() {
@@ -124,35 +141,55 @@ const CampusRide = {
     localStorage.setItem(CAMPUS_STORE.RESERVATIONS, JSON.stringify(list));
   },
 
-  seedSampleBooking() {
-    const sample = {
-      reference: `CR-${new Date().getFullYear()}-4821`,
-      scheduleId: "SCH-101",
-      routeId: "RT-01",
-      routeName: "Main Campus - Bondo Town Express",
-      date: "2026-12-14",
-      departureTime: "07:30 AM",
-      seatNumber: 6,
-      fare: 50,
-      studentName: "Demo Student",
-      regNumber: "I132/G/12191/24",
-      phoneNumber: "0703268941",
-      status: "Confirmed"
-    };
+  seedSampleBookings() {
+    const samples = [
+      {
+        reference: "CR-2026-4821",
+        scheduleId: "SCH-101",
+        routeId: "RT-01",
+        routeName: "Main Campus - Bondo Town Express",
+        date: "2026-12-14",
+        departureTime: "07:15 AM",
+        period: "Morning Rush",
+        seatNumbers: [19, 20],
+        seatNumber: 19,
+        fare: 100,
+        studentName: "Evance Otieno",
+        regNumber: "I132/G/12191/24",
+        phoneNumber: "0703268941",
+        status: "Confirmed"
+      },
+      {
+        reference: "CR-2026-7309",
+        scheduleId: "SCH-104",
+        routeId: "RT-01",
+        routeName: "Main Campus - Bondo Town Express",
+        date: "2026-12-14",
+        departureTime: "05:15 PM",
+        period: "Evening Rush",
+        seatNumbers: [21],
+        seatNumber: 21,
+        fare: 50,
+        studentName: "Austine Otieno",
+        regNumber: "I132/G/17132/25",
+        phoneNumber: "0712000111",
+        status: "Confirmed"
+      }
+    ];
     const existing = this.getReservations();
-    if (!existing.some(r => r.reference === sample.reference)) {
-      existing.unshift(sample);
-      this.saveReservations(existing);
-    }
-    this.notify(`Sample booking ${sample.reference} loaded`);
+    samples.forEach(s => {
+      if (!existing.some(r => r.reference === s.reference)) existing.unshift(s);
+    });
+    this.saveReservations(existing);
+    this.notify("Loaded 2 sample group bookings");
   },
 
   getTakenSeats(schedule) {
-    const base = Array.isArray(schedule.bookedSeats) ? schedule.bookedSeats : [];
+    const base = Array.isArray(schedule.bookedSeats) ? schedule.bookedSeats.map(Number) : [];
     const booked = this.getReservations()
-      .filter(r => r.scheduleId === schedule.scheduleId && r.status === "Confirmed")
-      .map(r => Number(r.seatNumber));
-    return [...new Set([...base, ...booked])];
+      .filter(r => r.scheduleId === schedule.scheduleId && r.status !== "Cancelled")
+      .flatMap(r => Array.isArray(r.seatNumbers) && r.seatNumbers.length ? r.seatNumbers.map(Number) : [Number(r.seatNumber)]);
+    return [...new Set([...base, ...booked])].filter(n => !Number.isNaN(n));
   },
 
   isSeatTaken(schedule, seatNumber) {
@@ -193,6 +230,42 @@ const CampusRide = {
 
   getParam(key) {
     return new URLSearchParams(window.location.search).get(key);
+  },
+
+  exportReservationsCSV() {
+    const rows = this.getReservations();
+    if (!rows.length) {
+      this.notify("No reservations to export");
+      return;
+    }
+    const headers = ["Reference", "Student", "RegNo", "Phone", "Route", "Date", "Time", "Period", "Seats", "Fare", "Status"];
+    const lines = [
+      headers.join(","),
+      ...rows.map(r => {
+        const seats = Array.isArray(r.seatNumbers) && r.seatNumbers.length ? r.seatNumbers.join(";") : r.seatNumber;
+        return [
+          r.reference,
+          `"${(r.studentName || "").replace(/"/g, '""')}"`,
+          r.regNumber,
+          r.phoneNumber || "",
+          `"${(r.routeName || "").replace(/"/g, '""')}"`,
+          r.date,
+          r.departureTime,
+          r.period || this.getRushPeriod(r.departureTime),
+          `"${seats}"`,
+          r.fare || 0,
+          r.status
+        ].join(",");
+      })
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "campusride-reservations.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    this.notify("Exported campusride-reservations.csv");
   }
 };
 
