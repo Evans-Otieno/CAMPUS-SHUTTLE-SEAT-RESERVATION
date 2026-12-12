@@ -1,19 +1,15 @@
 # CampusRide - Campus Shuttle Seat Reservation (Group 9)
 
-Built for **ICB 3215 - Web Application Technologies** using flat root files (no `/` folder paths) with HTML, CSS, JavaScript, DOM, JSON, Fetch API, and localStorage.
+Built for **ICB 3215 - Web Application Technologies** using flat root files (zero `/` folder paths), centered boxed cards, 5 color themes, Light/Dark mode, HTML, CSS, JavaScript, DOM, JSON, Fetch API, and localStorage.
 
-## Files in Root
-- `routes.json`, `schedules.json`, `shuttles.json`
-- `style.css`
-- `app.js`, `home.js`, `routes.js`, `schedules.js`, `seats.js`, `booking.js`, `confirmation.js`, `reservations.js`, `contact.js`
-- `index.html`, `routes.html`, `schedules.html`, `seats.html`, `booking.html`, `confirmation.html`, `reservations.html`, `about.html`, `contact.html`
+## Quick Demo Checklist
+1. Open via a local server (`python3 -m http.server 8000`) or GitHub Pages.
+2. Switch color themes (`Navy`, `Emerald`, `Sunset`, `Violet`, `Crimson`) and toggle **Light / Dark** mode; refresh to confirm `localStorage` persistence.
+3. Filter routes and schedules, pick a green seat on `seats.html`, submit validated student details on `booking.html`, copy or print the reference on `confirmation.html`, and cancel on `reservations.html` to verify the seat becomes available again.
 
 ## Group 9 Members
 | Name | Registration Number | Role |
 | :--- | :--- | :--- |
-| Member 1 | Reg. No. | Core JS & App Shell |
-| Member 2 | Reg. No. | Stylesheet, Themes & Light/Dark Mode |
-| Member 3 | Reg. No. | JSON Data, Routes & Schedules |
-| Member 4 | Reg. No. | Seat Map & Locking |
-| Member 5 | Reg. No. | Booking Validation & Confirmation |
-| Member 6 | Reg. No. | Reservations, About, Contact & README |
+| Evance Otieno | I132/G/12191/24 | Core JS (`app.js`), Seat Map (`seats.html/js`) & Booking Flow (`booking.html/js`, `confirmation.html/js`) |
+| Griffins Ochieng' | I132/G/17144/25 | Stylesheet (`style.css`), Themes, Light/Dark Mode, Home (`index.html/js`) & Routes/Schedules (`routes.html/js`, `schedules.html/js`) |
+| Austine Otieno | I132/G/17132/25 | JSON Data (`routes.json`, `schedules.json`, `shuttles.json`), Reservations (`reservations.html/js`), About, Contact & README |
