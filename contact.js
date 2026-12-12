@@ -1,4 +1,4 @@
-/* CampusRide - Contact Form Validation */
+/* CampusRide Pro - Contact Form Validation */
 
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("contactForm");
