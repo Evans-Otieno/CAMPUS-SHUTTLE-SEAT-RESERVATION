@@ -2,45 +2,37 @@
   {
     "routeId": "RT-01",
     "routeName": "Main Campus - Bondo Town Express",
-    "origin": "JOOUST Main Gate",
-    "destination": "Bondo Town Stage",
-    "duration": "15 mins",
+    "origin": "Main Campus Gate",
+    "destination": "Bondo Town Centre",
+    "stops": ["Main Gate", "Sinapanga", "Bondo Market", "Bondo Town Centre"],
+    "distanceKm": 9.5,
+    "duration": "22 mins",
     "fare": 50,
-    "distance": "4.2 km",
     "shuttleId": "SH-01",
-    "description": "Direct shuttle connecting JOOUST Main Campus gate to Bondo central business district and market stage."
+    "description": "Direct campus-to-town corridor serving morning lectures, markets, and evening returns."
   },
   {
     "routeId": "RT-02",
-    "routeName": "Main Campus - Sinapanga Hostels",
-    "origin": "Main Library Terminal",
-    "destination": "Sinapanga Student Hostels",
-    "duration": "10 mins",
-    "fare": 30,
-    "distance": "2.8 km",
-    "shuttleId": "SH-03",
-    "description": "Frequent morning and evening loop serving students residing in Sinapanga off-campus hostels."
+    "routeName": "Hostels & Library - Town Loop",
+    "origin": "Student Hostels",
+    "destination": "Bondo Bus Stage",
+    "stops": ["Student Hostels", "Science Block", "Library Junction", "Bondo Bus Stage"],
+    "distanceKm": 11.2,
+    "duration": "28 mins",
+    "fare": 60,
+    "shuttleId": "SH-02",
+    "description": "Connects residential hostels and academic blocks with town transport links."
   },
   {
     "routeId": "RT-03",
-    "routeName": "Main Campus - Usenge Station",
-    "origin": "Science Complex Bay",
-    "destination": "Usenge Marine Station",
+    "routeName": "Campus - Usenge & Lakefront Link",
+    "origin": "Main Campus Gate",
+    "destination": "Usenge Junction",
+    "stops": ["Main Gate", "Nango", "Usenge Junction"],
+    "distanceKm": 16.0,
     "duration": "35 mins",
-    "fare": 120,
-    "distance": "18.5 km",
-    "shuttleId": "SH-02",
-    "description": "Scheduled academic and student transit to the Usenge research station and surrounding hostels."
-  },
-  {
-    "routeId": "RT-04",
-    "routeName": "Main Campus - Kisumu Link",
-    "origin": "JOOUST Main Gate",
-    "destination": "Kisumu Bus Park",
-    "duration": "1 hr 15 mins",
-    "fare": 300,
-    "distance": "64.0 km",
-    "shuttleId": "SH-04",
-    "description": "Scheduled inter-town student shuttle operating between Bondo campus and Kisumu."
+    "fare": 80,
+    "shuttleId": "SH-03",
+    "description": "Longer corridor covering outer stops and scheduled peak/off-peak departures."
   }
 ]
