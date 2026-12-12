@@ -1,6 +1,7 @@
-/* CampusRide - Seat Map Selection, Live Counts & Double-Booking Guard */
+/* CampusRide Pro - Multi-Seat Map (Up to 4 Seats) & Double-Booking Guard */
 
 document.addEventListener("DOMContentLoaded", async () => {
+  const MAX_SEATS = 4;
   const pickSel = document.getElementById("schedulePick");
   const gridEl = document.getElementById("seatGrid");
   const summaryEl = document.getElementById("seatSummary");
@@ -14,7 +15,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let schedules = [];
   let shuttles = [];
   let current = null;
-  let chosenSeat = null;
+  let chosenSeats = [];
 
   try {
     const data = await CampusRide.loadAll();
@@ -24,7 +25,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     schedules.forEach(s => {
       const r = routes.find(rt => rt.routeId === s.routeId);
-      const label = r ? `${r.routeName} - ${s.date} (${s.departureTime})` : s.scheduleId;
+      const period = CampusRide.getRushPeriod(s.departureTime, s.period);
+      const label = r ? `${r.routeName} - ${s.date} (${s.departureTime}, ${period})` : s.scheduleId;
       pickSel.insertAdjacentHTML("beforeend", `<option value="${s.scheduleId}">${label}</option>`);
     });
 
@@ -35,8 +37,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       schedules.find(s => draft && s.scheduleId === draft.scheduleId) ||
       schedules[0];
 
-    if (draft && draft.scheduleId === current.scheduleId && !CampusRide.isSeatTaken(current, draft.seatNumber)) {
-      chosenSeat = Number(draft.seatNumber);
+    if (draft && draft.scheduleId === current.scheduleId) {
+      const prev = Array.isArray(draft.seatNumbers) && draft.seatNumbers.length
+        ? draft.seatNumbers
+        : draft.seatNumber ? [draft.seatNumber] : [];
+      chosenSeats = prev.map(Number).filter(n => !CampusRide.isSeatTaken(current, n)).slice(0, MAX_SEATS);
     }
 
     pickSel.value = current.scheduleId;
@@ -48,13 +53,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   function draw() {
     const r = routes.find(rt => rt.routeId === current.routeId);
     const sh = shuttles.find(st => st.shuttleId === current.shuttleId);
+    const period = CampusRide.getRushPeriod(current.departureTime, current.period);
     const taken = CampusRide.getTakenSeats(current);
+    chosenSeats = chosenSeats.filter(n => !taken.includes(n));
 
     busInfoEl.innerHTML = sh
       ? `
         <div class="summary-kv"><span>Shuttle</span><strong>${sh.plateNumber}</strong></div>
         <div class="summary-kv"><span>Model</span><strong>${sh.model}</strong></div>
-        <div class="summary-kv"><span>Amenities</span><strong>${sh.amenities.join(", ")}</strong></div>
+        <div class="summary-kv"><span>Driver</span><strong>${sh.driver}</strong></div>
+        <div class="summary-kv"><span>Period</span><strong>${period}</strong></div>
       `
       : "";
 
@@ -78,67 +86,81 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         const seatNo = num++;
         const isRes = taken.includes(seatNo);
-        const isSel = chosenSeat === seatNo;
+        const isSel = chosenSeats.includes(seatNo);
         const btn = document.createElement("button");
         btn.type = "button";
         btn.textContent = String(seatNo).padStart(2, "0");
         btn.className = `seat-btn ${isRes ? "reserved" : isSel ? "selected" : "available"}`;
         btn.disabled = isRes;
-        btn.setAttribute("aria-label", `Seat ${seatNo}, ${isRes ? "Reserved" : isSel ? "Selected" : "Available"}`);
 
         btn.addEventListener("click", () => {
           if (isRes || CampusRide.isSeatTaken(current, seatNo)) {
-            chosenSeat = null;
+            chosenSeats = chosenSeats.filter(x => x !== seatNo);
             bannerEl.textContent = `Seat #${seatNo} is reserved and cannot be booked again.`;
             CampusRide.notify(`Seat #${seatNo} is already reserved`);
             draw();
             return;
           }
-          chosenSeat = chosenSeat === seatNo ? null : seatNo;
-          bannerEl.textContent = chosenSeat
-            ? `Seat #${chosenSeat} selected. Click Continue to Booking.`
-            : "Seat deselected.";
-          CampusRide.notify(chosenSeat ? `Seat #${chosenSeat} selected` : `Seat #${seatNo} deselected`);
+          if (chosenSeats.includes(seatNo)) {
+            chosenSeats = chosenSeats.filter(x => x !== seatNo);
+            CampusRide.notify(`Seat #${seatNo} removed`);
+          } else {
+            if (chosenSeats.length >= MAX_SEATS) {
+              CampusRide.notify(`Maximum ${MAX_SEATS} seats per booking`);
+              return;
+            }
+            chosenSeats.push(seatNo);
+            chosenSeats.sort((a, b) => a - b);
+            CampusRide.notify(`Seat #${seatNo} selected`);
+          }
+          bannerEl.textContent = chosenSeats.length
+            ? `Selected ${chosenSeats.map(n => `#${n}`).join(", ")}. Click Continue to Booking.`
+            : "No seats selected. Click an available Green seat.";
           draw();
         });
         gridEl.appendChild(btn);
       }
     }
 
-    const availCount = Math.max(0, current.totalSeats - taken.length - (chosenSeat ? 1 : 0));
+    const availCount = Math.max(0, current.totalSeats - taken.length - chosenSeats.length);
+    const unitFare = r ? Number(r.fare) : 0;
+    const totalFare = unitFare * chosenSeats.length;
+
     breakdownEl.innerHTML = `
       <span class="meta-pill">Avail: ${availCount}</span>
       <span class="meta-pill">Taken: ${taken.length}</span>
-      <span class="meta-pill">Picked: ${chosenSeat ? 1 : 0}</span>
+      <span class="meta-pill">Picked: ${chosenSeats.length}/${MAX_SEATS}</span>
     `;
 
     summaryEl.innerHTML = `
       <div class="summary-kv"><span>Route</span><strong>${r ? r.routeName : current.routeId}</strong></div>
-      <div class="summary-kv"><span>Date</span><strong>${current.date}</strong></div>
-      <div class="summary-kv"><span>Time</span><strong>${current.departureTime}</strong></div>
-      <div class="summary-kv"><span>Seat</span><strong>${chosenSeat ? `Seat #${chosenSeat}` : "None"}</strong></div>
-      <div class="summary-kv"><span>Fare</span><strong>${r ? `KSh ${r.fare}` : "-"}</strong></div>
+      <div class="summary-kv"><span>Period</span><strong>${period}</strong></div>
+      <div class="summary-kv"><span>Date &amp; Time</span><strong>${current.date} | ${current.departureTime}</strong></div>
+      <div class="summary-kv"><span>Seats</span><strong>${chosenSeats.length ? chosenSeats.map(n => `#${n}`).join(", ") : "None"}</strong></div>
+      <div class="summary-kv"><span>Total Fare</span><strong>KSh ${totalFare}</strong></div>
     `;
-    nextBtn.disabled = !chosenSeat;
+    nextBtn.disabled = chosenSeats.length === 0;
   }
 
   pickSel.addEventListener("change", () => {
     current = schedules.find(s => s.scheduleId === pickSel.value) || schedules[0];
-    chosenSeat = null;
+    chosenSeats = [];
     draw();
     CampusRide.notify(`Loaded schedule ${current.scheduleId}`);
   });
 
   clearBtn.addEventListener("click", () => {
-    chosenSeat = null;
+    chosenSeats = [];
     bannerEl.textContent = "Selection cleared. Click an available Green seat.";
     CampusRide.notify("Seat selection cleared");
     draw();
   });
 
   nextBtn.addEventListener("click", () => {
-    if (!chosenSeat) return;
+    if (!chosenSeats.length) return;
     const r = routes.find(rt => rt.routeId === current.routeId);
+    const period = CampusRide.getRushPeriod(current.departureTime, current.period);
+    const unitFare = r ? Number(r.fare) : 0;
     CampusRide.setDraft({
       scheduleId: current.scheduleId,
       routeId: current.routeId,
@@ -147,8 +169,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       destination: r ? r.destination : "",
       date: current.date,
       departureTime: current.departureTime,
-      seatNumber: chosenSeat,
-      fare: r ? r.fare : 0
+      period,
+      seatNumbers: chosenSeats,
+      seatNumber: chosenSeats[0],
+      unitFare,
+      fare: unitFare * chosenSeats.length
     });
     window.location.href = "booking.html";
   });
