@@ -1,0 +1,30 @@
+[
+  {
+    "shuttleId": "SH-01",
+    "plateNumber": "KDG 412M",
+    "model": "Toyota Coaster Campus Express",
+    "capacity": 28,
+    "amenities": ["Wi-Fi", "USB Charging", "Overhead Racks"]
+  },
+  {
+    "shuttleId": "SH-02",
+    "plateNumber": "KDK 809P",
+    "model": "Isuzu NQR University Shuttle",
+    "capacity": 32,
+    "amenities": ["Air Conditioning", "Luggage Bay"]
+  },
+  {
+    "shuttleId": "SH-03",
+    "plateNumber": "KDM 194T",
+    "model": "Mitsubishi Rosa Executive",
+    "capacity": 24,
+    "amenities": ["Wi-Fi", "Reading Lights", "Padded Seats"]
+  },
+  {
+    "shuttleId": "SH-04",
+    "plateNumber": "KDN 553B",
+    "model": "Toyota Coaster Rapid",
+    "capacity": 28,
+    "amenities": ["USB Charging", "First Aid Kit"]
+  }
+]
