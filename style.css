@@ -313,47 +313,12 @@ a {
   background: #b91c1c;
 }
 
-/* Hero & Top Depot Fleet Showcase */
+/* Hero */
 .hero {
   background: var(--hero-gradient);
   color: #ffffff;
-  padding: 2.25rem 0 4.5rem;
+  padding: 2.5rem 0 4.5rem;
   text-align: center;
-}
-
-.hero-with-depot {
-  padding-top: 1.75rem;
-}
-
-.depot-showcase {
-  position: relative;
-  max-width: 980px;
-  margin: 0 auto 1.6rem;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.24);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
-}
-
-.depot-banner-img {
-  width: 100%;
-  max-height: 360px;
-  object-fit: cover;
-  object-position: center top;
-  display: block;
-}
-
-.depot-caption-badge {
-  position: absolute;
-  bottom: 12px;
-  right: 12px;
-  background: rgba(15, 23, 42, 0.84);
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  backdrop-filter: blur(4px);
 }
 
 .hero h1 {
@@ -668,7 +633,7 @@ a {
   color: #991b1b;
 }
 
-/* Seat Map */
+/* Seat Map — All unbooked/selected seat buttons green; only booked turns red */
 .seat-workspace {
   display: grid;
   grid-template-columns: 260px 1fr 300px;
@@ -705,7 +670,7 @@ a {
 }
 
 .swatch-sel {
-  background: #2563eb;
+  background: #15803d;
 }
 
 .coach-chassis {
@@ -732,8 +697,9 @@ a {
   font-weight: 800;
   font-size: 0.84rem;
   color: #ffffff;
+  background: #16a34a;
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 
 .seat-btn.available {
@@ -745,15 +711,19 @@ a {
   transform: translateY(-2px);
 }
 
-.seat-btn.reserved {
-  background: #dc2626;
-  cursor: not-allowed;
-  opacity: 0.85;
+.seat-btn.selected {
+  background: #15803d;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.45);
 }
 
-.seat-btn.selected {
-  background: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
+.seat-btn.reserved,
+.seat-btn:disabled {
+  background: #dc2626;
+  color: #ffffff;
+  cursor: not-allowed;
+  opacity: 0.92;
+  transform: none;
+  box-shadow: none;
 }
 
 .summary-kv {
