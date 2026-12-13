@@ -144,23 +144,18 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function updateSelectionSummary() {
       const fare = Number(currentRoute?.fare || 0);
-      if (!selectedSeats.length) {
-        if (selectedListEl) selectedListEl.textContent = "None";
-        if (totalFareEl) totalFareEl.textContent = "KSh 0";
-        if (proceedBtn) {
-          proceedBtn.disabled = true;
-          proceedBtn.setAttribute("aria-disabled", "true");
-        }
-        return;
-      }
+      const formatted = selectedSeats.length
+        ? selectedSeats.map(n => String(n).padStart(2, "0")).join(", ")
+        : "None";
+      const totalText = `KSh ${selectedSeats.length * fare}`;
 
-      const formatted = selectedSeats.map(n => String(n).padStart(2, "0")).join(", ");
       if (selectedListEl) selectedListEl.textContent = formatted;
-      if (totalFareEl) totalFareEl.textContent = `KSh ${selectedSeats.length * fare}`;
+      if (totalFareEl) totalFareEl.textContent = totalText;
+
       if (proceedBtn) {
         proceedBtn.disabled = false;
         proceedBtn.removeAttribute("disabled");
-        proceedBtn.setAttribute("aria-disabled", "false");
+        proceedBtn.style.opacity = selectedSeats.length ? "1" : "0.65";
       }
     }
 
@@ -183,7 +178,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       proceedBtn.addEventListener("click", e => {
         e.preventDefault();
         if (!selectedSeats.length || !currentSchedule) {
-          CampusRide.showToast("Please select at least 1 seat before continuing.");
+          CampusRide.showToast("Click a green seat first to turn it blue, then click Continue to Booking.");
           return;
         }
         const qs = new URLSearchParams({
