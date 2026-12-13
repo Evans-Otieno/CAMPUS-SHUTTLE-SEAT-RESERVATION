@@ -1,4 +1,4 @@
-/* CampusRide Pro - Seat Map & Multi-Seat Selection Controller (All Seats Green) */
+/* CampusRide Pro - Seat Map & Multi-Seat Selection Controller (Green / Blue / Red) */
 
 document.addEventListener("DOMContentLoaded", async () => {
   const scheduleSel = document.getElementById("seatScheduleSelect");
@@ -38,45 +38,61 @@ document.addEventListener("DOMContentLoaded", async () => {
       currentRoute = routes.find(r => r.routeId === currentSchedule.routeId) || {};
       const shuttle = shuttles.find(sh => sh.shuttleId === currentSchedule.shuttleId) || {};
 
-      selectedSeats = selectedSeats.filter(num => num <= Number(currentSchedule.totalSeats || 28));
+      const taken = CampusRide.getTakenSeats(currentSchedule).map(Number);
+      selectedSeats = selectedSeats.filter(num => !taken.includes(num) && num <= Number(currentSchedule.totalSeats || 28));
 
       const total = Number(currentSchedule.totalSeats || 28);
+      const availCount = Math.max(0, total - taken.length);
       const fare = Number(currentRoute.fare || 0);
       const period = CampusRide.getRushPeriod(currentSchedule.departureTime, currentSchedule.period);
 
       summaryTrip.textContent = `${currentRoute.routeName || currentSchedule.routeId} (${currentSchedule.departureTime}, ${period})`;
       summaryShuttle.textContent = `${shuttle.model || currentSchedule.shuttleId} - ${shuttle.plateNumber || ""}`;
       summaryFareEach.textContent = `KSh ${fare}`;
-      summaryAvailCount.textContent = `${total} of ${total}`;
+      summaryAvailCount.textContent = `${availCount} of ${total}`;
 
       if (cabinNotice) {
-        cabinNotice.textContent = `All ${total} seats are shown in green. Click up to ${MAX_SEATS} seats to select; click a selected seat again to remove it.`;
+        cabinNotice.textContent = `Green = Available, Blue = Selected (up to ${MAX_SEATS}), Red = Booked.`;
       }
 
       seatGrid.innerHTML = "";
       for (let i = 1; i <= total; i++) {
         const label = String(i).padStart(2, "0");
-        const isSelected = selectedSeats.includes(i);
+        const isBooked = taken.includes(i);
+        const isSelected = !isBooked && selectedSeats.includes(i);
+
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = `seat-btn available${isSelected ? " selected" : ""}`;
         btn.textContent = label;
-        btn.title = `Seat ${label}${isSelected ? " (Selected)" : " (Available)"}`;
 
-        btn.addEventListener("click", () => {
-          const idx = selectedSeats.indexOf(i);
-          if (idx > -1) {
-            selectedSeats.splice(idx, 1);
-          } else {
-            if (selectedSeats.length >= MAX_SEATS) {
-              CampusRide.showToast(`You can select up to ${MAX_SEATS} seats per booking.`);
-              return;
+        if (isBooked) {
+          btn.className = "seat-btn reserved";
+          btn.disabled = true;
+          btn.title = `Seat ${label} (Booked)`;
+        } else if (isSelected) {
+          btn.className = "seat-btn selected";
+          btn.title = `Seat ${label} (Selected — click to unselect)`;
+        } else {
+          btn.className = "seat-btn available";
+          btn.title = `Seat ${label} (Available — click to select)`;
+        }
+
+        if (!isBooked) {
+          btn.addEventListener("click", () => {
+            const idx = selectedSeats.indexOf(i);
+            if (idx > -1) {
+              selectedSeats.splice(idx, 1);
+            } else {
+              if (selectedSeats.length >= MAX_SEATS) {
+                CampusRide.showToast(`You can select up to ${MAX_SEATS} seats per booking.`);
+                return;
+              }
+              selectedSeats.push(i);
+              selectedSeats.sort((a, b) => a - b);
             }
-            selectedSeats.push(i);
-            selectedSeats.sort((a, b) => a - b);
-          }
-          renderCabin();
-        });
+            renderCabin();
+          });
+        }
 
         seatGrid.appendChild(btn);
       }
