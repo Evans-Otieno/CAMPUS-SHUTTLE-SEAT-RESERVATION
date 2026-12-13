@@ -1,180 +1,119 @@
-/* CampusRide Pro - Multi-Seat Map (Up to 4 Seats) & Double-Booking Guard */
+/* CampusRide Pro - Seat Map & Multi-Seat Selection Controller (All Seats Green) */
 
 document.addEventListener("DOMContentLoaded", async () => {
-  const MAX_SEATS = 4;
-  const pickSel = document.getElementById("schedulePick");
-  const gridEl = document.getElementById("seatGrid");
-  const summaryEl = document.getElementById("seatSummary");
-  const breakdownEl = document.getElementById("seatBreakdown");
-  const busInfoEl = document.getElementById("busInfo");
-  const bannerEl = document.getElementById("seatBanner");
-  const clearBtn = document.getElementById("clearSeatBtn");
-  const nextBtn = document.getElementById("toBookingBtn");
+  const scheduleSel = document.getElementById("seatScheduleSelect");
+  const seatGrid = document.getElementById("seatGrid");
+  const selectedListEl = document.getElementById("selectedSeatsList");
+  const totalFareEl = document.getElementById("seatTotalFare");
+  const proceedBtn = document.getElementById("proceedToBookBtn");
+  const summaryTrip = document.getElementById("summaryTrip");
+  const summaryShuttle = document.getElementById("summaryShuttle");
+  const summaryFareEach = document.getElementById("summaryFareEach");
+  const summaryAvailCount = document.getElementById("summaryAvailCount");
+  const cabinNotice = document.getElementById("cabinNotice");
 
-  let routes = [];
-  let schedules = [];
-  let shuttles = [];
-  let current = null;
-  let chosenSeats = [];
+  const MAX_SEATS = 4;
+  let selectedSeats = [];
+  let currentSchedule = null;
+  let currentRoute = null;
 
   try {
-    const data = await CampusRide.loadAll();
-    routes = data.routes;
-    schedules = data.schedules;
-    shuttles = data.shuttles;
+    const { routes, schedules, shuttles } = await CampusRide.loadAll();
+    const params = new URLSearchParams(window.location.search);
+    const initialScheduleId = params.get("scheduleId");
 
-    schedules.forEach(s => {
+    scheduleSel.innerHTML = schedules.map(s => {
       const r = routes.find(rt => rt.routeId === s.routeId);
       const period = CampusRide.getRushPeriod(s.departureTime, s.period);
-      const label = r ? `${r.routeName} - ${s.date} (${s.departureTime}, ${period})` : s.scheduleId;
-      pickSel.insertAdjacentHTML("beforeend", `<option value="${s.scheduleId}">${label}</option>`);
-    });
+      return `<option value="${s.scheduleId}">${r ? r.routeName : s.routeId} - ${s.date} (${s.departureTime}, ${period})</option>`;
+    }).join("");
 
-    const qId = CampusRide.getParam("scheduleId");
-    const draft = CampusRide.getDraft();
-    current =
-      schedules.find(s => s.scheduleId === qId) ||
-      schedules.find(s => draft && s.scheduleId === draft.scheduleId) ||
-      schedules[0];
-
-    if (draft && draft.scheduleId === current.scheduleId) {
-      const prev = Array.isArray(draft.seatNumbers) && draft.seatNumbers.length
-        ? draft.seatNumbers
-        : draft.seatNumber ? [draft.seatNumber] : [];
-      chosenSeats = prev.map(Number).filter(n => !CampusRide.isSeatTaken(current, n)).slice(0, MAX_SEATS);
+    if (initialScheduleId && schedules.some(s => s.scheduleId === initialScheduleId)) {
+      scheduleSel.value = initialScheduleId;
     }
 
-    pickSel.value = current.scheduleId;
-    draw();
-  } catch (err) {
-    gridEl.innerHTML = `<div class="alert-box">${err.message}</div>`;
-  }
+    function renderCabin() {
+      const schedId = scheduleSel.value;
+      currentSchedule = schedules.find(s => s.scheduleId === schedId) || schedules[0];
+      currentRoute = routes.find(r => r.routeId === currentSchedule.routeId) || {};
+      const shuttle = shuttles.find(sh => sh.shuttleId === currentSchedule.shuttleId) || {};
 
-  function draw() {
-    const r = routes.find(rt => rt.routeId === current.routeId);
-    const sh = shuttles.find(st => st.shuttleId === current.shuttleId);
-    const period = CampusRide.getRushPeriod(current.departureTime, current.period);
-    const taken = CampusRide.getTakenSeats(current);
-    chosenSeats = chosenSeats.filter(n => !taken.includes(n));
+      selectedSeats = selectedSeats.filter(num => num <= Number(currentSchedule.totalSeats || 28));
 
-    busInfoEl.innerHTML = sh
-      ? `
-        <div class="summary-kv"><span>Shuttle</span><strong>${sh.plateNumber}</strong></div>
-        <div class="summary-kv"><span>Model</span><strong>${sh.model}</strong></div>
-        <div class="summary-kv"><span>Driver</span><strong>${sh.driver}</strong></div>
-        <div class="summary-kv"><span>Period</span><strong>${period}</strong></div>
-      `
-      : "";
+      const total = Number(currentSchedule.totalSeats || 28);
+      const fare = Number(currentRoute.fare || 0);
+      const period = CampusRide.getRushPeriod(currentSchedule.departureTime, currentSchedule.period);
 
-    gridEl.innerHTML = "";
-    const rows = Math.ceil(current.totalSeats / 4);
-    let num = 1;
+      summaryTrip.textContent = `${currentRoute.routeName || currentSchedule.routeId} (${currentSchedule.departureTime}, ${period})`;
+      summaryShuttle.textContent = `${shuttle.model || currentSchedule.shuttleId} - ${shuttle.plateNumber || ""}`;
+      summaryFareEach.textContent = `KSh ${fare}`;
+      summaryAvailCount.textContent = `${total} of ${total}`;
 
-    for (let row = 1; row <= rows; row++) {
-      for (let col = 1; col <= 4; col++) {
-        if (col === 3) {
-          const aisle = document.createElement("div");
-          aisle.style.fontSize = "0.72rem";
-          aisle.style.fontWeight = "700";
-          aisle.style.color = "var(--text-muted)";
-          aisle.textContent = `R${row}`;
-          gridEl.appendChild(aisle);
-        }
-        if (num > current.totalSeats) {
-          gridEl.appendChild(document.createElement("div"));
-          continue;
-        }
-        const seatNo = num++;
-        const isRes = taken.includes(seatNo);
-        const isSel = chosenSeats.includes(seatNo);
+      if (cabinNotice) {
+        cabinNotice.textContent = `All ${total} seats are shown in green. Click up to ${MAX_SEATS} seats to select; click a selected seat again to remove it.`;
+      }
+
+      seatGrid.innerHTML = "";
+      for (let i = 1; i <= total; i++) {
+        const label = String(i).padStart(2, "0");
+        const isSelected = selectedSeats.includes(i);
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.textContent = String(seatNo).padStart(2, "0");
-        btn.className = `seat-btn ${isRes ? "reserved" : isSel ? "selected" : "available"}`;
-        btn.disabled = isRes;
+        btn.className = `seat-btn available${isSelected ? " selected" : ""}`;
+        btn.textContent = label;
+        btn.title = `Seat ${label}${isSelected ? " (Selected)" : " (Available)"}`;
 
         btn.addEventListener("click", () => {
-          if (isRes || CampusRide.isSeatTaken(current, seatNo)) {
-            chosenSeats = chosenSeats.filter(x => x !== seatNo);
-            bannerEl.textContent = `Seat #${seatNo} is reserved and cannot be booked again.`;
-            CampusRide.notify(`Seat #${seatNo} is already reserved`);
-            draw();
-            return;
-          }
-          if (chosenSeats.includes(seatNo)) {
-            chosenSeats = chosenSeats.filter(x => x !== seatNo);
-            CampusRide.notify(`Seat #${seatNo} removed`);
+          const idx = selectedSeats.indexOf(i);
+          if (idx > -1) {
+            selectedSeats.splice(idx, 1);
           } else {
-            if (chosenSeats.length >= MAX_SEATS) {
-              CampusRide.notify(`Maximum ${MAX_SEATS} seats per booking`);
+            if (selectedSeats.length >= MAX_SEATS) {
+              CampusRide.showToast(`You can select up to ${MAX_SEATS} seats per booking.`);
               return;
             }
-            chosenSeats.push(seatNo);
-            chosenSeats.sort((a, b) => a - b);
-            CampusRide.notify(`Seat #${seatNo} selected`);
+            selectedSeats.push(i);
+            selectedSeats.sort((a, b) => a - b);
           }
-          bannerEl.textContent = chosenSeats.length
-            ? `Selected ${chosenSeats.map(n => `#${n}`).join(", ")}. Click Continue to Booking.`
-            : "No seats selected. Click an available Green seat.";
-          draw();
+          renderCabin();
         });
-        gridEl.appendChild(btn);
+
+        seatGrid.appendChild(btn);
       }
+
+      updateSelectionSummary();
     }
 
-    const availCount = Math.max(0, current.totalSeats - taken.length - chosenSeats.length);
-    const unitFare = r ? Number(r.fare) : 0;
-    const totalFare = unitFare * chosenSeats.length;
+    function updateSelectionSummary() {
+      const fare = Number(currentRoute?.fare || 0);
+      if (!selectedSeats.length) {
+        selectedListEl.textContent = "None";
+        totalFareEl.textContent = "KSh 0";
+        proceedBtn.disabled = true;
+        return;
+      }
+      const formatted = selectedSeats.map(n => String(n).padStart(2, "0")).join(", ");
+      selectedListEl.textContent = formatted;
+      totalFareEl.textContent = `KSh ${selectedSeats.length * fare}`;
+      proceedBtn.disabled = false;
+    }
 
-    breakdownEl.innerHTML = `
-      <span class="meta-pill">Avail: ${availCount}</span>
-      <span class="meta-pill">Taken: ${taken.length}</span>
-      <span class="meta-pill">Picked: ${chosenSeats.length}/${MAX_SEATS}</span>
-    `;
-
-    summaryEl.innerHTML = `
-      <div class="summary-kv"><span>Route</span><strong>${r ? r.routeName : current.routeId}</strong></div>
-      <div class="summary-kv"><span>Period</span><strong>${period}</strong></div>
-      <div class="summary-kv"><span>Date &amp; Time</span><strong>${current.date} | ${current.departureTime}</strong></div>
-      <div class="summary-kv"><span>Seats</span><strong>${chosenSeats.length ? chosenSeats.map(n => `#${n}`).join(", ") : "None"}</strong></div>
-      <div class="summary-kv"><span>Total Fare</span><strong>KSh ${totalFare}</strong></div>
-    `;
-    nextBtn.disabled = chosenSeats.length === 0;
-  }
-
-  pickSel.addEventListener("change", () => {
-    current = schedules.find(s => s.scheduleId === pickSel.value) || schedules[0];
-    chosenSeats = [];
-    draw();
-    CampusRide.notify(`Loaded schedule ${current.scheduleId}`);
-  });
-
-  clearBtn.addEventListener("click", () => {
-    chosenSeats = [];
-    bannerEl.textContent = "Selection cleared. Click an available Green seat.";
-    CampusRide.notify("Seat selection cleared");
-    draw();
-  });
-
-  nextBtn.addEventListener("click", () => {
-    if (!chosenSeats.length) return;
-    const r = routes.find(rt => rt.routeId === current.routeId);
-    const period = CampusRide.getRushPeriod(current.departureTime, current.period);
-    const unitFare = r ? Number(r.fare) : 0;
-    CampusRide.setDraft({
-      scheduleId: current.scheduleId,
-      routeId: current.routeId,
-      routeName: r ? r.routeName : current.routeId,
-      origin: r ? r.origin : "",
-      destination: r ? r.destination : "",
-      date: current.date,
-      departureTime: current.departureTime,
-      period,
-      seatNumbers: chosenSeats,
-      seatNumber: chosenSeats[0],
-      unitFare,
-      fare: unitFare * chosenSeats.length
+    scheduleSel.addEventListener("change", () => {
+      selectedSeats = [];
+      renderCabin();
     });
-    window.location.href = "booking.html";
-  });
+
+    proceedBtn.addEventListener("click", () => {
+      if (!selectedSeats.length || !currentSchedule) return;
+      const qs = new URLSearchParams({
+        scheduleId: currentSchedule.scheduleId,
+        seats: selectedSeats.join(",")
+      });
+      window.location.href = `booking.html?${qs.toString()}`;
+    });
+
+    renderCabin();
+  } catch (err) {
+    seatGrid.innerHTML = `<div class="alert-box">${err.message}</div>`;
+  }
 });
