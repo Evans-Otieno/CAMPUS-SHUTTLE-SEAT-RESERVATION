@@ -18,11 +18,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("seatTotalFare") ||
     document.getElementById("totalFare");
 
+  const allButtons = Array.from(document.querySelectorAll("button, a.btn"));
+
   const proceedBtn =
     document.getElementById("proceedToBookBtn") ||
-    document.getElementById("continueBookingBtn");
+    document.getElementById("continueBookingBtn") ||
+    document.getElementById("continueToBookingBtn") ||
+    document.getElementById("bookSeatsBtn") ||
+    allButtons.find(el => /continue to booking|proceed to book/i.test(el.textContent));
 
-  const clearBtn = document.getElementById("clearSelectionBtn");
+  const clearBtn =
+    document.getElementById("clearSelectionBtn") ||
+    document.getElementById("clearSeatsBtn") ||
+    allButtons.find(el => /clear selection|clear seats/i.test(el.textContent));
+
   const summaryTrip = document.getElementById("summaryTrip");
   const summaryShuttle = document.getElementById("summaryShuttle");
   const summaryFareEach = document.getElementById("summaryFareEach");
@@ -138,13 +147,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (!selectedSeats.length) {
         if (selectedListEl) selectedListEl.textContent = "None";
         if (totalFareEl) totalFareEl.textContent = "KSh 0";
-        if (proceedBtn) proceedBtn.disabled = true;
+        if (proceedBtn) {
+          proceedBtn.disabled = true;
+          proceedBtn.setAttribute("aria-disabled", "true");
+        }
         return;
       }
+
       const formatted = selectedSeats.map(n => String(n).padStart(2, "0")).join(", ");
       if (selectedListEl) selectedListEl.textContent = formatted;
       if (totalFareEl) totalFareEl.textContent = `KSh ${selectedSeats.length * fare}`;
-      if (proceedBtn) proceedBtn.disabled = false;
+      if (proceedBtn) {
+        proceedBtn.disabled = false;
+        proceedBtn.removeAttribute("disabled");
+        proceedBtn.setAttribute("aria-disabled", "false");
+      }
     }
 
     if (scheduleSel) {
@@ -155,15 +172,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     if (clearBtn) {
-      clearBtn.addEventListener("click", () => {
+      clearBtn.addEventListener("click", e => {
+        e.preventDefault();
         selectedSeats = [];
         renderCabin();
       });
     }
 
     if (proceedBtn) {
-      proceedBtn.addEventListener("click", () => {
-        if (!selectedSeats.length || !currentSchedule) return;
+      proceedBtn.addEventListener("click", e => {
+        e.preventDefault();
+        if (!selectedSeats.length || !currentSchedule) {
+          CampusRide.showToast("Please select at least 1 seat before continuing.");
+          return;
+        }
         const qs = new URLSearchParams({
           scheduleId: currentSchedule.scheduleId,
           seats: selectedSeats.join(",")
